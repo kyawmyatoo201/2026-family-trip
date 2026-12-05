@@ -59,6 +59,34 @@
       padding: 0 14px 44px;
     }
 
+    .page-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #e2e8f0;
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .page-switch-btn {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: transparent;
+    }
+
+    .page-switch-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
     .summary-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -517,6 +545,11 @@
         padding: 0 10px 36px;
       }
 
+      .page-switch-btn {
+        font-size: 0.86rem;
+        padding: 9px 8px;
+      }
+
       .summary-grid {
         grid-template-columns: repeat(3, 1fr);
         gap: 8px;
@@ -599,6 +632,11 @@
   </header>
 
   <div class="container" id="workspaceArea">
+    <div class="page-switcher">
+      <a href="index.html" class="page-switch-btn active">💰 ငွေစာရင်း (Expenses)</a>
+      <a href="trip-plan.html" class="page-switch-btn">🗺️ ခရီးစဉ် အစီအစဉ် (Trip Plan)</a>
+    </div>
+
     <!-- Summary -->
     <div class="summary-grid">
       <div class="stat-card">
@@ -1104,7 +1142,6 @@
       return data ? data.publicUrl : null;
     }
 
-    // Remove a specific extra member from localStorage & all trip_expenses rows
     window.removeExtraMember = async function (memberName) {
       if (!currentUser) return alert("Admin Login ဝင်ရန် လိုအပ်ပါသည်။");
       if (!confirm(`"${memberName}" ကို စာရင်းအားလုံးမှ ဖျက်မှာ သေချာပါသလား?`)) return;
@@ -1126,7 +1163,6 @@
       await loadAllData();
     };
 
-    // Clear all extra members at once
     document.getElementById("clearAllExtraMembersBtn").addEventListener("click", async () => {
       if (!currentUser) return alert("Admin Login ဝင်ရန် လိုအပ်ပါသည်။");
       if (!extraMembers.length) return;
@@ -1150,7 +1186,6 @@
       await loadAllData();
     });
 
-    // Global Add Member: adds to Split Among checkboxes + updates every expense row across all 4 categories
     document.getElementById("globalAddMemberBtn").addEventListener("click", async () => {
       if (!currentUser) return alert("Admin Login ဝင်ရန် လိုအပ်ပါသည်။");
 
