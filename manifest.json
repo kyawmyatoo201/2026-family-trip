@@ -1,0 +1,9 @@
+{
+  "name": "2026 Family Trip",
+  "short_name": "Family Trip",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#4f46e5"
+}
