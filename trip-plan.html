@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2026 Family Trip Plan — Pattaya</title>
+  <title>2026 Family Trip Plan</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -16,6 +16,8 @@
       --border: #e2e8f0;
       --danger-bg: #fee2e2;
       --danger-text: #991b1b;
+      --edit-bg: #fef3c7;
+      --edit-text: #92400e;
       --map-bg: #dbeafe;
       --map-text: #1d4ed8;
     }
@@ -175,6 +177,11 @@
       color: var(--map-text);
     }
 
+    .btn-edit {
+      background: var(--edit-bg);
+      color: var(--edit-text);
+    }
+
     .btn-danger {
       background: var(--danger-bg);
       color: var(--danger-text);
@@ -305,9 +312,11 @@
     .modal-card {
       background: #fff;
       border-radius: 12px;
-      max-width: 440px;
+      max-width: 480px;
       width: 100%;
       padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
     }
 
     @media (max-width: 600px) {
@@ -341,7 +350,7 @@
 <body>
   <header>
     <div>
-      <h1>2026 Family Trip Plan — Pattaya</h1>
+      <h1>2026 Family Trip Plan</h1>
       <div class="sub" id="authStatus">Read-Only Mode</div>
     </div>
     <div class="header-right" id="headerActions">
@@ -372,11 +381,11 @@
           </div>
           <div>
             <label for="timeInput">အချိန် (Time)</label>
-            <input type="text" id="timeInput" placeholder="ဥပမာ - 07:30 AM / 02:00 PM" required />
+            <input type="text" id="timeInput" placeholder="ဥပမာ - 06:00 AM / 02:00 PM" required />
           </div>
           <div>
             <label for="placeInput">သွားမည့်နေရာ / အစီအစဉ်</label>
-            <input type="text" id="placeInput" placeholder="ဥပမာ - Pool Villa Check-in / Khao Chi Chan" required />
+            <input type="text" id="placeInput" placeholder="ဥပမာ - ဘန်ကောက်မှ စတင်ထွက်ခွာခြင်း" required />
           </div>
           <div>
             <label for="mapInput">Google Maps Link (ရှိလျှင်ထည့်ရန်)</label>
@@ -385,7 +394,7 @@
         </div>
         <div style="margin-bottom:12px;">
           <label for="notesInput">မှတ်ချက် / လမ်းညွှန် (Optional)</label>
-          <input type="text" id="notesInput" placeholder="ဥပမာ - Motorway Route 7 မှ သွားရန်" />
+          <input type="text" id="notesInput" placeholder="ဥပမာ - လမ်းကြောင်းမှတ်ချက်" />
         </div>
         <button type="submit" class="btn btn-primary" id="submitPlanBtn">+ အစီအစဉ် ထည့်မည်</button>
       </form>
@@ -393,6 +402,43 @@
 
     <!-- Timeline Container -->
     <div id="planDaysContainer"></div>
+  </div>
+
+  <!-- Edit Plan Modal -->
+  <div class="modal-backdrop" id="editPlanModal">
+    <div class="modal-card">
+      <h3 style="margin-top:0; color:var(--primary);">✏️ အစီအစဉ် ပြင်ဆင်ရန် (Edit Plan)</h3>
+      <form id="editPlanForm">
+        <input type="hidden" id="editPlanId" />
+        <div style="margin-bottom:10px;">
+          <label for="editDayInput">နေ့ရက် (Day)</label>
+          <select id="editDayInput" required>
+            <option value="Day 1">Day 1</option>
+            <option value="Day 2">Day 2</option>
+          </select>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label for="editTimeInput">အချိန် (Time)</label>
+          <input type="text" id="editTimeInput" required />
+        </div>
+        <div style="margin-bottom:10px;">
+          <label for="editPlaceInput">သွားမည့်နေရာ / အစီအစဉ်</label>
+          <input type="text" id="editPlaceInput" required />
+        </div>
+        <div style="margin-bottom:10px;">
+          <label for="editMapInput">Google Maps Link</label>
+          <input type="url" id="editMapInput" placeholder="https://maps.app.goo.gl/..." />
+        </div>
+        <div style="margin-bottom:14px;">
+          <label for="editNotesInput">မှတ်ချက် / လမ်းညွှန်</label>
+          <input type="text" id="editNotesInput" />
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary btn-sm" id="closeEditPlanBtn">မလုပ်တော့ပါ</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="saveEditPlanBtn" style="width:auto;">သိမ်းဆည်းမည်</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Admin Login Modal -->
@@ -498,7 +544,10 @@
                         }
                         ${
                           isAdmin
-                            ? `<button type="button" class="btn btn-danger btn-sm" onclick="deletePlan('${item.id}')">ဖျက်ရန်</button>`
+                            ? `
+                              <button type="button" class="btn btn-edit btn-sm" onclick="openEditPlanModal('${item.id}')">ပြင်ရန်</button>
+                              <button type="button" class="btn btn-danger btn-sm" onclick="deletePlan('${item.id}')">ဖျက်ရန်</button>
+                            `
                             : ""
                         }
                       </div>
@@ -557,6 +606,64 @@
       }
 
       document.getElementById("planForm").reset();
+      await loadPlans();
+    });
+
+    window.openEditPlanModal = function (id) {
+      if (!currentUser) return alert("Admin Login ဝင်ရန် လိုအပ်ပါသည်။");
+      const item = plans.find((p) => p.id === id);
+      if (!item) return;
+
+      document.getElementById("editPlanId").value = item.id;
+      document.getElementById("editDayInput").value = item.day_label || "Day 1";
+      document.getElementById("editTimeInput").value = item.time_slot || "";
+      document.getElementById("editPlaceInput").value = item.place_title || "";
+      document.getElementById("editMapInput").value = item.map_url || "";
+      document.getElementById("editNotesInput").value = item.notes || "";
+      document.getElementById("editPlanModal").classList.add("open");
+    };
+
+    document.getElementById("closeEditPlanBtn").addEventListener("click", () => {
+      document.getElementById("editPlanModal").classList.remove("open");
+    });
+
+    document.getElementById("editPlanForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return alert("Admin Login ဝင်ရန် လိုအပ်ပါသည်။");
+
+      const id = document.getElementById("editPlanId").value;
+      const dayLabel = document.getElementById("editDayInput").value;
+      const timeSlot = document.getElementById("editTimeInput").value.trim();
+      const placeTitle = document.getElementById("editPlaceInput").value.trim();
+      const mapUrl = document.getElementById("editMapInput").value.trim();
+      const notes = document.getElementById("editNotesInput").value.trim();
+
+      if (!timeSlot || !placeTitle) {
+        return alert("အချိန်နှင့် သွားမည့်နေရာ ထည့်ပါ။");
+      }
+
+      const btn = document.getElementById("saveEditPlanBtn");
+      btn.disabled = true;
+
+      const { error } = await supabaseClient
+        .from("trip_plans")
+        .update({
+          day_label: dayLabel,
+          time_slot: timeSlot,
+          place_title: placeTitle,
+          map_url: mapUrl || null,
+          notes: notes || null
+        })
+        .eq("id", id);
+
+      btn.disabled = false;
+
+      if (error) {
+        alert("ပြင်ဆင်ရာတွင် Error ဖြစ်ပါသည်: " + error.message);
+        return;
+      }
+
+      document.getElementById("editPlanModal").classList.remove("open");
       await loadPlans();
     });
 
