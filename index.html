@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 Family Trip စာရင်း</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    header .sub {
+      font-size: 0.82rem;
+      opacity: 0.9;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 20px auto;
+      padding: 0 14px 44px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: var(--primary);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="password"],
+    input[type="file"],
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .members-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fafbff;
+      margin-bottom: 12px;
+    }
+
+    .members-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .members-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 8px;
+    }
+
+    .member-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      font-weight: 400;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      width: 100%;
+      justify-content: center;
+      padding: 10px 16px;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.8rem;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    .btn-logout {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 0.84rem;
+      padding: 0;
+    }
+
+    .category-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .category-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .category-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .category-total {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: #eef2ff;
+      padding: 3px 11px;
+      border-radius: 999px;
+    }
+
+    .expense-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #fcfcfd;
+    }
+
+    .expense-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .fixed-price-banner {
+      margin-top: 6px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #eef2ff;
+      border-left: 4px solid var(--primary);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #1e1b4b;
+    }
+
+    .expense-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .badge-paid {
+      display: inline-block;
+      background: var(--success-bg);
+      color: var(--success-text);
+      font-weight: 700;
+      font-size: 0.74rem;
+      padding: 2px 9px;
+      border-radius: 5px;
+      margin-left: 6px;
+      transform: skewX(-12deg);
+    }
+
+    .badge-paid span {
+      display: inline-block;
+      transform: skewX(12deg);
+    }
+
+    .shares-list {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+
+    .share-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.86rem;
+      gap: 8px;
+    }
+
+    .member-extra-note {
+      margin-top: 2px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #0369a1;
+    }
+
+    .status-closed {
+      display: inline-block;
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid #86efac;
+      font-weight: 700;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 5px;
+      transform: skewX(-14deg);
+      white-space: nowrap;
+    }
+
+    .status-closed span {
+      display: inline-block;
+      transform: skewX(14deg);
+    }
+
+    .status-unpaid-zero {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      font-weight: 700;
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .status-partial {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      font-weight: 700;
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .add-member-inline {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .add-member-inline input {
+      max-width: 220px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+
+    .payment-form-box {
+      margin-top: 10px;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      align-items: end;
+    }
+
+    .payments-log {
+      margin-top: 10px;
+      font-size: 0.84rem;
+    }
+
+    .payment-entry {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 5px 8px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #fff;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+
+    .slip-link {
+      color: var(--primary);
+      text-decoration: underline;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 540px;
+      width: 100%;
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-card img {
+      max-width: 100%;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    .empty-msg {
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-style: italic;
+    }
+
+    /* =======================================================================
+       Mobile Read-Only Mode Clean & Compact Styling
+       ======================================================================= */
+    @media (max-width: 600px) {
+      header {
+        padding: 14px 16px;
+      }
+
+      header h1 {
+        font-size: 1.12rem;
+      }
+
+      .container {
+        margin: 14px auto;
+        padding: 0 10px 36px;
+      }
+
+      .summary-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .stat-card {
+        padding: 10px 8px;
+        border-radius: 10px;
+        text-align: center;
+      }
+
+      .stat-label {
+        font-size: 0.7rem;
+      }
+
+      .stat-value {
+        font-size: 1.05rem;
+      }
+
+      .category-section {
+        padding: 12px;
+        border-radius: 10px;
+        margin-bottom: 12px;
+      }
+
+      .category-title {
+        font-size: 0.98rem;
+      }
+
+      .category-total {
+        font-size: 0.82rem;
+        padding: 2px 9px;
+      }
+
+      .expense-item {
+        padding: 10px;
+        margin-bottom: 10px;
+      }
+
+      .fixed-price-banner {
+        font-size: 0.8rem;
+        padding: 6px 8px;
+      }
+
+      .expense-meta {
+        font-size: 0.75rem;
+      }
+
+      body.readonly-mode .shares-list {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+
+      body.readonly-mode .share-row {
+        padding: 6px 8px;
+        font-size: 0.82rem;
+      }
+
+      body.readonly-mode .member-extra-note {
+        font-size: 0.7rem;
+      }
+
+      body.readonly-mode .payment-entry {
+        padding: 4px 6px;
+        font-size: 0.78rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>2026 Family Trip စာရင်း</h1>
+      <div class="sub" id="authStatus">Read-Only Mode</div>
+    </div>
+    <div id="headerActions">
+      <button class="btn btn-secondary btn-sm" id="openLoginBtn">Admin Login</button>
+    </div>
+  </header>
+
+  <div class="container" id="workspaceArea">
+    <!-- Summary -->
+    <div class="summary-grid">
+      <div class="stat-card">
+        <div class="stat-label">စုစုပေါင်း သတ်မှတ်ငွေ</div>
+        <div class="stat-value" id="totalSpentDisplay">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">ပေးပြီးငွေ</div>
+        <div class="stat-value" id="totalCollectedDisplay" style="color:#166534;">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">စာရင်းအရေအတွက်</div>
+        <div class="stat-value" id="expenseCountDisplay">0 ခု</div>
+      </div>
+    </div>
+
+    <!-- Add Expense Form (Admin Mode Only) -->
+    <div class="card admin-only" id="addExpenseCard" style="display: none;">
+      <h2>+ ကုန်ကျစရိတ် / သတ်မှတ်ဈေး အသစ်ထည့်ရန်</h2>
+      <form id="expenseForm">
+        <div class="form-grid">
+          <div>
+            <label for="categoryInput">အမျိုးအစား (Category)</label>
+            <select id="categoryInput" required>
+              <option value="Transportation">Transportation</option>
+              <option value="Villa">Villa</option>
+              <option value="Food & Drink">Food & Drink</option>
+              <option value="Sightseeing">Sightseeing</option>
+            </select>
+          </div>
+          <div>
+            <label for="titleInput">အကြောင်းအရာ</label>
+            <input type="text" id="titleInput" placeholder="ဥပမာ - Villa ဖိုး / ကားခ" required />
+          </div>
+          <div>
+            <label for="amountInput">သတ်မှတ်ဈေး / စုစုပေါင်းငွေ (Total Price)</label>
+            <input type="number" id="amountInput" step="any" min="0" placeholder="ဥပမာ - 10500" required />
+          </div>
+          <div>
+            <label for="paidByInput">စိုက်ပေးသူ (Paid By)</label>
+            <select id="paidByInput"></select>
+          </div>
+        </div>
+
+        <div class="members-box">
+          <div class="members-header">
+            <label style="margin:0;">မည်သူတွေအတွက် ကျခံမလဲ (Split Among)</label>
+            <button type="button" class="link-btn" id="toggleAllMembersBtn">အားလုံးရွေး / ဖြုတ်</button>
+          </div>
+          <div class="members-grid" id="splitMembersGrid"></div>
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <label for="slipInput">ငွေလွှဲ Slip ပုံ (ရှိလျှင်ထည့်ရန်)</label>
+            <input type="file" id="slipInput" accept="image/*" />
+          </div>
+          <div style="display:flex; align-items:flex-end; padding-bottom:4px;">
+            <label class="member-check">
+              <input type="checkbox" id="isPaidCheckbox" />
+              <span>ရှင်းပြီးသား (Paid) အဖြစ် သတ်မှတ်မည်</span>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitExpenseBtn">စာရင်းသွင်းမည်</button>
+      </form>
+    </div>
+
+    <!-- 4 Category Sections -->
+    <div id="categoriesContainer"></div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">Admin Login</h3>
+      <form id="loginForm">
+        <div style="margin-bottom:12px;">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" required />
+        </div>
+        <div style="margin-bottom:14px;">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required />
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary btn-sm" id="closeLoginBtn">ပိတ်ရန်</button>
+          <button type="submit" class="btn btn-primary btn-sm" style="width:auto;">ဝင်မည်</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Slip Preview Modal -->
+  <div class="modal-backdrop" id="slipModal">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;" id="slipModalTitle">Slip ပုံ</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="closeSlipBtn">ပိတ်ရန်</button>
+      </div>
+      <img id="slipModalImg" src="" alt="Slip" />
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://pdhydxoeyxcczcegyqrd.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_R-yzaSsZpw2KjQ4c_jkj-Q_8SqORfX5";
+
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const CATEGORIES = ["Transportation", "Villa", "Food & Drink", "Sightseeing"];
+    const DEFAULT_MEMBERS = [
+      "Rahul",
+      "Sandiya",
+      "Bindiya",
+      "Kajal",
+      "Kyaw Kyaw Naing",
+      "Manisha",
+      "Manoj",
+      "Aarti"
+    ];
+
+    let currentUser = null;
+    let expenses = [];
+    let payments = [];
+
+    function formatMoney(num) {
+      const n = Number(num) || 0;
+      return Number.isInteger(n)
+        ? n.toLocaleString("en-US")
+        : n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getAllKnownMembers() {
+      const set = new Set(DEFAULT_MEMBERS);
+      expenses.forEach((e) => {
+        if (e.paid_by) set.add(e.paid_by);
+        (e.split_among || []).forEach((m) => set.add(m));
+      });
+      payments.forEach((p) => {
+        if (p.member_name) set.add(p.member_name);
+      });
+      return Array.from(set);
+    }
+
+    function renderMemberInputs() {
+      const members = getAllKnownMembers();
+      const paidBySelect = document.getElementById("paidByInput");
+      const currentPaidBy = paidBySelect.value;
+      paidBySelect.innerHTML = members
+        .map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)
+        .join("");
+      if (currentPaidBy && members.includes(currentPaidBy)) {
+        paidBySelect.value = currentPaidBy;
+      }
+
+      const grid = document.getElementById("splitMembersGrid");
+      const previouslyChecked = new Set(
+        Array.from(grid.querySelectorAll('input[type="checkbox"]:checked')).map((el) => el.value)
+      );
+      const usePrevious = grid.children.length > 0;
+
+      grid.innerHTML = members
+        .map((m) => {
+          const checked = usePrevious ? previouslyChecked.has(m) : true;
+          return `
+            <label class="member-check">
+              <input type="checkbox" value="${escapeHtml(m)}" ${checked ? "checked" : ""} />
+              <span>${escapeHtml(m)}</span>
+            </label>
+          `;
+        })
+        .join("");
+    }
+
+    function updateAuthUI() {
+      const statusEl = document.getElementById("authStatus");
+      const actionsEl = document.getElementById("headerActions");
+      const addCard = document.getElementById("addExpenseCard");
+
+      if (currentUser) {
+        document.body.classList.remove("readonly-mode");
+        statusEl.textContent = `Admin Mode (${currentUser.email})`;
+        actionsEl.innerHTML = `<button class="btn btn-logout btn-sm" id="logoutBtn">Logout</button>`;
+        document.getElementById("logoutBtn").addEventListener("click", async () => {
+          await supabaseClient.auth.signOut();
+        });
+        addCard.style.display = "block";
+      } else {
+        document.body.classList.add("readonly-mode");
+        statusEl.textContent = "Read-Only Mode";
+        actionsEl.innerHTML = `<button class="btn btn-secondary btn-sm" id="openLoginBtn">Admin Login</button>`;
+        document.getElementById("openLoginBtn").addEventListener("click", () => {
+          document.getElementById("loginModal").classList.add("open");
+        });
+        addCard.style.display = "none";
+      }
+      renderCategories();
+    }
+
+    async function loadAllData() {
+      const { data: expData, error: expErr } = await supabaseClient
+        .from("trip_expenses")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (!expErr && expData) {
+        expenses = expData;
+      }
+
+      const { data: payData, error: payErr } = await supabaseClient
+        .from("expense_payments")
+        .select("*")
+        .order("created_at", { ascending: true });
+
+      if (!payErr && payData) {
+        payments = payData;
+      } else {
+        payments = [];
+      }
+
+      renderMemberInputs();
+      renderSummary();
+      renderCategories();
+    }
+
+    function renderSummary() {
+      const total = expenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      const collected = payments.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      document.getElementById("totalSpentDisplay").textContent = formatMoney(total);
+      document.getElementById("totalCollectedDisplay").textContent = formatMoney(collected);
+      document.getElementById("expenseCountDisplay").textContent = `${expenses.length} ခု`;
+    }
+
+    function renderCategories() {
+      const container = document.getElementById("categoriesContainer");
+      const isAdmin = Boolean(currentUser);
+
+      container.innerHTML = CATEGORIES.map((cat) => {
+        const catExpenses = expenses.filter(
+          (e) => (e.category || "Transportation") === cat
+        );
+        const catTotal = catExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+        const itemsHtml = catExpenses.length
+          ? catExpenses
+              .map((exp) => {
+                const splitList = Array.isArray(exp.split_among) && exp.split_among.length
+                  ? exp.split_among
+                  : DEFAULT_MEMBERS;
+                const totalAmount = Number(exp.amount) || 0;
+                const perPersonShare = totalAmount / splitList.length;
+
+                const expPayments = payments.filter((p) => p.expense_id === exp.id);
+                const totalPaidForExp = expPayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+
+                const paidByMember = {};
+                expPayments.forEach((p) => {
+                  const name = p.member_name;
+                  paidByMember[name] = (paidByMember[name] || 0) + (Number(p.amount) || 0);
+                });
+
+                const sharesHtml = splitList
+                  .map((member) => {
+                    const paidAmt = paidByMember[member] || 0;
+                    const diff = paidAmt - perPersonShare;
+
+                    let statusBadge = "";
+                    let extraNote = "";
+
+                    if (paidAmt <= 0) {
+                      statusBadge = `<span class="status-unpaid-zero">မပေးရသေး (0)</span>`;
+                      extraNote = isAdmin
+                        ? `<div class="member-extra-note" style="color:var(--danger-text);">ပေးရန်ကျန်: ${formatMoney(perPersonShare)}</div>`
+                        : "";
+                    } else if (diff >= -0.01) {
+                      statusBadge = `<span class="status-closed"><span>PAID (${formatMoney(paidAmt)})</span></span>`;
+                      if (diff > 0.01) {
+                        extraNote = `<div class="member-extra-note">ပိုပေးပြီး: ${formatMoney(diff)}</div>`;
+                      }
+                    } else {
+                      const rem = Math.abs(diff);
+                      statusBadge = `<span class="status-partial">ပေးပြီး ${formatMoney(paidAmt)}</span>`;
+                      extraNote = `<div class="member-extra-note" style="color:var(--warn-text);">ကျန်: ${formatMoney(rem)}</div>`;
+                    }
+
+                    return `
+                      <div class="share-row">
+                        <div>
+                          <strong>${escapeHtml(member)}</strong>
+                          <span style="font-size:0.75rem; color:var(--muted);">(${formatMoney(perPersonShare)})</span>
+                          ${extraNote}
+                        </div>
+                        <div style="text-align:right; flex-shrink:0;">
+                          ${statusBadge}
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("");
+
+                const paymentsLogHtml = expPayments.length
+                  ? expPayments
+                      .map(
+                        (p) => `
+                          <div class="payment-entry">
+                            <span>
+                              <strong>${escapeHtml(p.member_name)}</strong> · ${formatMoney(p.amount)}
+                            </span>
+                            <span>
+                              ${
+                                p.slip_url
+                                  ? `<span class="slip-link" onclick="openSlipModal('${escapeHtml(p.slip_url)}', '${escapeHtml(p.member_name)} · ${formatMoney(p.amount)}')">Slip</span>`
+                                  : ""
+                              }
+                              ${
+                                isAdmin
+                                  ? `<button class="btn btn-danger btn-sm" style="margin-left:6px; padding:2px 7px;" onclick="deletePayment('${p.id}')">×</button>`
+                                  : ""
+                              }
+                            </span>
+                          </div>
+                        `
+                      )
+                      .join("")
+                  : (isAdmin ? `<div class="empty-msg">မည်သူမျှ မပေးရသေးပါ</div>` : "");
+
+                const addMemberFormHtml = isAdmin
+                  ? `
+                    <div class="add-member-inline">
+                      <input type="text" id="newMemberInput-${exp.id}" placeholder="လူသစ်အမည် ထည့်ရန်" />
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="addMemberToExpense('${exp.id}')">+ လူထည့်မည်</button>
+                    </div>
+                  `
+                  : "";
+
+                const addPaymentFormHtml = isAdmin
+                  ? `
+                    <div class="payment-form-box">
+                      <div>
+                        <label style="font-size:0.78rem;">ပေးသည့် Member</label>
+                        <select id="payMember-${exp.id}">
+                          ${splitList
+                            .map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)
+                            .join("")}
+                        </select>
+                      </div>
+                      <div>
+                        <label style="font-size:0.78rem;">ပေးသည့်ငွေ (စရန်/ပေးငွေ)</label>
+                        <input type="number" id="payAmount-${exp.id}" step="any" min="0" placeholder="ဥပမာ - 1000" />
+                      </div>
+                      <div>
+                        <label style="font-size:0.78rem;">Slip ပုံ (ရွေးချယ်ရန်)</label>
+                        <input type="file" id="paySlip-${exp.id}" accept="image/*" style="padding:5px; font-size:0.8rem;" />
+                      </div>
+                      <div>
+                        <button type="button" class="btn btn-secondary btn-sm" style="width:100%; justify-content:center;" onclick="addPaymentRecord('${exp.id}')">ပေးငွေမှတ်မည်</button>
+                      </div>
+                    </div>
+                  `
+                  : "";
+
+                return `
+                  <div class="expense-item">
+                    <div class="expense-top">
+                      <div style="flex:1;">
+                        <strong style="font-size:1rem;">${escapeHtml(exp.title)}</strong>
+                        ${exp.is_paid ? `<span class="badge-paid"><span>PAID</span></span>` : ""}
+                        <div class="fixed-price-banner">
+                          ဈေး: ${formatMoney(totalAmount)} | ပေးပြီး: ${formatMoney(totalPaidForExp)}
+                        </div>
+                        <div class="expense-meta">
+                          စိုက်: <strong>${escapeHtml(exp.paid_by)}</strong> ·
+                          Share (${splitList.length} ဦး): <strong>${formatMoney(perPersonShare)}</strong>/ဦး
+                        </div>
+                      </div>
+                      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                        ${
+                          exp.slip_url
+                            ? `<button type="button" class="btn btn-secondary btn-sm" onclick="openSlipModal('${escapeHtml(exp.slip_url)}', '${escapeHtml(exp.title)} Slip')">Slip</button>`
+                            : ""
+                        }
+                        ${
+                          isAdmin
+                            ? `
+                              <button type="button" class="btn btn-secondary btn-sm" onclick="toggleExpensePaid('${exp.id}', ${!exp.is_paid})">
+                                ${exp.is_paid ? "Unpaid ပြောင်းရန်" : "PAID မှတ်ရန်"}
+                              </button>
+                              <button type="button" class="btn btn-danger btn-sm" onclick="deleteExpense('${exp.id}')">ဖျက်ရန်</button>
+                            `
+                            : ""
+                        }
+                      </div>
+                    </div>
+
+                    <div class="shares-list">${sharesHtml}</div>
+                    ${addMemberFormHtml}
+                    ${addPaymentFormHtml}
+                    ${paymentsLogHtml ? `<div class="payments-log">${paymentsLogHtml}</div>` : ""}
+                  </div>
+                `;
+              })
+              .join("")
+          : `<div class="empty-msg">စာရင်း မရှိသေးပါ</div>`;
+
+        return `
+          <section class="category-section">
+            <div class="category-header">
+              <h2 class="category-title">${escapeHtml(cat)}</h2>
+              <span class="category-total">${formatMoney(catTotal)}</span>
+            </div>
+            ${itemsHtml}
+          </section>
+        `;
+      }).join("");
+    }
+
+    async function uploadSlipFile(file, prefix) {
+      if (!file) return null;
+      const ext = file.name.split(".").pop() || "jpg";
+      const fileName = `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const { error } = await supabaseClient.storage.from("slips").upload(fileName, file);
+      if (error) {
+        alert("Slip ပုံ တင်ရာတွင် Error ဖြစ်ပါသည်: " + error.message);
+        return null;
+      }
+      const { data } = supabaseClient.storage.from("slips").getPublicUrl(fileName);
+      return data ? data.publicUrl : null;
+    }
+
+    document.getElementById("toggleAllMembersBtn").addEventListener("click", () => {
+      const boxes = Array.from(document.querySelectorAll('#splitMembersGrid input[type="checkbox"]'));
+      const allChecked = boxes.every((b) => b.checked);
+      boxes.forEach((b) => { b.checked = !allChecked; });
+    });
+
+    document.getElementById("expenseForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return alert("Admin Login ဝင်ရန် လိုအပ်ပါသည်။");
+
+      const category = document.getElementById("categoryInput").value;
+      const title = document.getElementById("titleInput").value.trim();
+      const amount = Number(document.getElementById("amountInput").value);
+      const paidBy = document.getElementById("paidByInput").value;
+      const isPaid = document.getElementById("isPaidCheckbox").checked;
+      const slipFile = document.getElementById("slipInput").files[0];
+
+      const selectedMembers = Array.from(
+        document.querySelectorAll('#splitMembersGrid input[type="checkbox"]:checked')
+      ).map((el) => el.value);
+
+      if (!title || isNaN(amount) || amount <= 0) {
+        return alert("အကြောင်းအရာနှင့် ငွေပမာဏ မှန်ကန်စွာ ထည့်ပါ။");
+      }
+      if (!selectedMembers.length) {
+        return alert("အနည်းဆုံး Member တစ်ဦး ရွေးချယ်ပါ။");
+      }
+
+      const btn = document.getElementById("submitExpenseBtn");
+      btn.disabled = true;
+
+      let slipUrl = null;
+      if (slipFile) {
+        slipUrl = await uploadSlipFile(slipFile, "expense");
+      }
+
+      const { error } = await supabaseClient.from("trip_expenses").insert([
+        {
+          category,
+          title,
+          amount,
+          paid_by: paidBy,
+          split_among: selectedMembers,
+          slip_url: slipUrl,
+          is_paid: isPaid
+        }
+      ]);
+
+      btn.disabled = false;
+
+      if (error) {
+        alert("စာရင်းသွင်းရာတွင် Error ဖြစ်ပါသည်: " + error.message);
+        return;
+      }
+
+      document.getElementById("expenseForm").reset();
+      await loadAllData();
+    });
+
+    window.toggleExpensePaid = async function (expenseId, nextPaid) {
+      if (!currentUser) return;
+      const { error } = await supabaseClient
+        .from("trip_expenses")
+        .update({ is_paid: nextPaid })
+        .eq("id", expenseId);
+      if (error) {
+        alert("ပြင်ဆင်ရာတွင် Error ဖြစ်ပါသည်: " + error.message);
+        return;
+      }
+      await loadAllData();
+    };
+
+    window.deleteExpense = async function (expenseId) {
+      if (!currentUser) return;
+      if (!confirm("ဤစာရင်းကို ဖျက်မှာ သေချာပါသလား?")) return;
+      await supabaseClient.from("expense_payments").delete().eq("expense_id", expenseId);
+      const { error } = await supabaseClient.from("trip_expenses").delete().eq("id", expenseId);
+      if (error) {
+        alert("ဖျက်ရာတွင် Error ဖြစ်ပါသည်: " + error.message);
+        return;
+      }
+      await loadAllData();
+    };
+
+    window.addMemberToExpense = async function (expenseId) {
+      if (!currentUser) return;
+      const input = document.getElementById(`newMemberInput-${expenseId}`);
+      const newName = (input.value || "").trim();
+      if (!newName) return alert("လူသစ်အမည် ထည့်ပါ။");
+
+      const exp = expenses.find((item) => item.id === expenseId);
+      if (!exp) return;
+
+      const currentList = Array.isArray(exp.split_among) ? [...exp.split_among] : [...DEFAULT_MEMBERS];
+      if (currentList.includes(newName)) {
+        return alert("ဤအမည် ရှိပြီးသား ဖြစ်ပါသည်။");
+      }
+      currentList.push(newName);
+
+      const { error } = await supabaseClient
+        .from("trip_expenses")
+        .update({ split_among: currentList })
+        .eq("id", expenseId);
+
+      if (error) {
+        alert("Member ထည့်ရာတွင် Error ဖြစ်ပါသည်: " + error.message);
+        return;
+      }
+      input.value = "";
+      await loadAllData();
+    };
+
+    window.addPaymentRecord = async function (expenseId) {
+      if (!currentUser) return;
+      const memberName = document.getElementById(`payMember-${expenseId}`).value;
+      const amt = Number(document.getElementById(`payAmount-${expenseId}`).value);
+      const slipFile = document.getElementById(`paySlip-${expenseId}`).files[0];
+
+      if (!memberName || isNaN(amt) || amt <= 0) {
+        return alert("Member နှင့် ပေးသည့်ငွေပမာဏ မှန်ကန်စွာ ထည့်ပါ။");
+      }
+
+      let slipUrl = null;
+      if (slipFile) {
+        slipUrl = await uploadSlipFile(slipFile, "payment");
+      }
+
+      const { error } = await supabaseClient.from("expense_payments").insert([
+        {
+          expense_id: expenseId,
+          member_name: memberName,
+          amount: amt,
+          slip_url: slipUrl
+        }
+      ]);
+
+      if (error) {
+        alert("မှတ်တမ်းသွင်းရာတွင် Error ဖြစ်ပါသည်: " + error.message);
+        return;
+      }
+      await loadAllData();
+    };
+
+    window.deletePayment = async function (paymentId) {
+      if (!currentUser) return;
+      const { error } = await supabaseClient.from("expense_payments").delete().eq("id", paymentId);
+      if (error) {
+        alert("ဖျက်ရာတွင် Error ဖြစ်ပါသည်: " + error.message);
+        return;
+      }
+      await loadAllData();
+    };
+
+    window.openSlipModal = function (url, title) {
+      document.getElementById("slipModalTitle").textContent = title || "Slip ပုံ";
+      document.getElementById("slipModalImg").src = url;
+      document.getElementById("slipModal").classList.add("open");
+    };
+
+    document.getElementById("closeSlipBtn").addEventListener("click", () => {
+      document.getElementById("slipModal").classList.remove("open");
+    });
+
+    document.getElementById("closeLoginBtn").addEventListener("click", () => {
+      document.getElementById("loginModal").classList.remove("open");
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        alert("Login ဝင်မရပါ: " + error.message);
+        return;
+      }
+      document.getElementById("loginModal").classList.remove("open");
+      document.getElementById("loginForm").reset();
+    });
+
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      currentUser = session ? session.user : null;
+      updateAuthUI();
+    });
+
+    (async function init() {
+      const { data } = await supabaseClient.auth.getSession();
+      currentUser = data.session ? data.session.user : null;
+      updateAuthUI();
+      await loadAllData();
+    })();
+  </script>
+</body>
+</html>
