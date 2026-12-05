@@ -101,18 +101,6 @@
       color: var(--primary);
     }
 
-    .global-member-bar {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    .global-member-bar input {
-      flex: 1;
-      min-width: 210px;
-    }
-
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -465,6 +453,9 @@
       font-style: italic;
     }
 
+    /* =======================================================================
+       Mobile Read-Only Mode Clean & Compact Styling
+       ======================================================================= */
     @media (max-width: 600px) {
       header {
         padding: 14px 16px;
@@ -574,17 +565,6 @@
       <div class="stat-card">
         <div class="stat-label">စာရင်းအရေအတွက်</div>
         <div class="stat-value" id="expenseCountDisplay">0 ခု</div>
-      </div>
-    </div>
-
-    <!-- Global Add Member Card (Admin Mode Only) -->
-    <div class="card admin-only" id="globalAddMemberCard" style="display: none;">
-      <h2>+ လူသစ်တစ်ခါတည်း ပေါင်းထည့်ရန် (Split Among + Category အားလုံးသို့)</h2>
-      <div class="global-member-bar">
-        <input type="text" id="globalNewMemberInput" placeholder="လူသစ်အမည် ထည့်ပါ (ဥပမာ - Kyaw Naing)" />
-        <button type="button" class="btn btn-primary" id="globalAddMemberBtn" style="width:auto;">
-          + အားလုံးထဲ ထည့်မည်
-        </button>
       </div>
     </div>
 
@@ -698,7 +678,6 @@
     let currentUser = null;
     let expenses = [];
     let payments = [];
-    let extraMembers = JSON.parse(localStorage.getItem("trip_extra_members") || "[]");
 
     function formatMoney(num) {
       const n = Number(num) || 0;
@@ -715,22 +694,11 @@
         .replace(/"/g, "&quot;");
     }
 
-    function normalizeSplitArray(raw) {
-      if (Array.isArray(raw)) return [...raw];
-      if (typeof raw === "string") {
-        try {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-        } catch (_) {}
-      }
-      return [...DEFAULT_MEMBERS];
-    }
-
     function getAllKnownMembers() {
-      const set = new Set([...DEFAULT_MEMBERS, ...extraMembers]);
+      const set = new Set(DEFAULT_MEMBERS);
       expenses.forEach((e) => {
         if (e.paid_by) set.add(e.paid_by);
-        normalizeSplitArray(e.split_among).forEach((m) => set.add(m));
+        (e.split_among || []).forEach((m) => set.add(m));
       });
       payments.forEach((p) => {
         if (p.member_name) set.add(p.member_name);
@@ -738,7 +706,7 @@
       return Array.from(set);
     }
 
-    function renderMemberInputs(forceCheckMembers = []) {
+    function renderMemberInputs() {
       const members = getAllKnownMembers();
       const paidBySelect = document.getElementById("paidByInput");
       const currentPaidBy = paidBySelect.value;
@@ -753,7 +721,6 @@
       const previouslyChecked = new Set(
         Array.from(grid.querySelectorAll('input[type="checkbox"]:checked')).map((el) => el.value)
       );
-      forceCheckMembers.forEach((m) => previouslyChecked.add(m));
       const usePrevious = grid.children.length > 0;
 
       grid.innerHTML = members
@@ -773,7 +740,6 @@
       const statusEl = document.getElementById("authStatus");
       const actionsEl = document.getElementById("headerActions");
       const addCard = document.getElementById("addExpenseCard");
-      const globalMemberCard = document.getElementById("globalAddMemberCard");
 
       if (currentUser) {
         document.body.classList.remove("readonly-mode");
@@ -783,7 +749,6 @@
           await supabaseClient.auth.signOut();
         });
         addCard.style.display = "block";
-        globalMemberCard.style.display = "block";
       } else {
         document.body.classList.add("readonly-mode");
         statusEl.textContent = "Read-Only Mode";
@@ -792,24 +757,18 @@
           document.getElementById("loginModal").classList.add("open");
         });
         addCard.style.display = "none";
-        globalMemberCard.style.display = "none";
       }
       renderCategories();
     }
 
-    async function loadAllData(forceCheckMembers = []) {
+    async function loadAllData() {
       const { data: expData, error: expErr } = await supabaseClient
         .from("trip_expenses")
         .select("*")
         .order("created_at", { ascending: false });
 
-      if (expErr) {
-        console.error("Load expenses error:", expErr);
-      } else if (expData) {
-        expenses = expData.map((row) => ({
-          ...row,
-          split_among: normalizeSplitArray(row.split_among)
-        }));
+      if (!expErr && expData) {
+        expenses = expData;
       }
 
       const { data: payData, error: payErr } = await supabaseClient
@@ -823,7 +782,7 @@
         payments = [];
       }
 
-      renderMemberInputs(forceCheckMembers);
+      renderMemberInputs();
       renderSummary();
       renderCategories();
     }
@@ -849,10 +808,11 @@
         const itemsHtml = catExpenses.length
           ? catExpenses
               .map((exp) => {
-                const splitList = normalizeSplitArray(exp.split_among);
-                const memberCount = splitList.length || 1;
+                const splitList = Array.isArray(exp.split_among) && exp.split_among.length
+                  ? exp.split_among
+                  : DEFAULT_MEMBERS;
                 const totalAmount = Number(exp.amount) || 0;
-                const perPersonShare = totalAmount / memberCount;
+                const perPersonShare = totalAmount / splitList.length;
 
                 const expPayments = payments.filter((p) => p.expense_id === exp.id);
                 const totalPaidForExp = expPayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
@@ -931,7 +891,7 @@
                 const addMemberFormHtml = isAdmin
                   ? `
                     <div class="add-member-inline">
-                      <input type="text" id="newMemberInput-${exp.id}" placeholder="ဤစာရင်းတစ်ခုတည်းအတွက် လူထည့်ရန်" />
+                      <input type="text" id="newMemberInput-${exp.id}" placeholder="လူသစ်အမည် ထည့်ရန်" />
                       <button type="button" class="btn btn-secondary btn-sm" onclick="addMemberToExpense('${exp.id}')">+ လူထည့်မည်</button>
                     </div>
                   `
@@ -974,7 +934,7 @@
                         </div>
                         <div class="expense-meta">
                           စိုက်: <strong>${escapeHtml(exp.paid_by)}</strong> ·
-                          Share (${memberCount} ဦး): <strong>${formatMoney(perPersonShare)}</strong>/ဦး
+                          Share (${splitList.length} ဦး): <strong>${formatMoney(perPersonShare)}</strong>/ဦး
                         </div>
                       </div>
                       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -1030,58 +990,6 @@
       const { data } = supabaseClient.storage.from("slips").getPublicUrl(fileName);
       return data ? data.publicUrl : null;
     }
-
-    // Global Add Member: adds to Split Among checkboxes + updates every expense row in DB
-    document.getElementById("globalAddMemberBtn").addEventListener("click", async () => {
-      if (!currentUser) return alert("Admin Login ဝင်ရန် လိုအပ်ပါသည်။");
-
-      const input = document.getElementById("globalNewMemberInput");
-      const newName = (input.value || "").trim();
-      if (!newName) return alert("လူသစ်အမည် ထည့်ပါ။");
-
-      const btn = document.getElementById("globalAddMemberBtn");
-      btn.disabled = true;
-
-      if (!extraMembers.includes(newName)) {
-        extraMembers.push(newName);
-        localStorage.setItem("trip_extra_members", JSON.stringify(extraMembers));
-      }
-
-      let updatedCount = 0;
-      const failedItems = [];
-
-      for (const exp of expenses) {
-        const currentList = normalizeSplitArray(exp.split_among);
-        if (!currentList.includes(newName)) {
-          currentList.push(newName);
-          const { data: updatedRow, error } = await supabaseClient
-            .from("trip_expenses")
-            .update({ split_among: currentList })
-            .eq("id", exp.id)
-            .select()
-            .single();
-
-          if (error || !updatedRow) {
-            failedItems.push(`${exp.title} (${error ? error.message : "DB update မအောင်မြင်ပါ - RLS/Policy စစ်ပါ"})`);
-          } else {
-            updatedCount++;
-          }
-        }
-      }
-
-      input.value = "";
-      btn.disabled = false;
-      await loadAllData([newName]);
-
-      if (failedItems.length) {
-        alert(
-          `"${newName}" ကို အပေါ် Split Among မှာ ထည့်ပြီးပါပြီ။\nသို့သော် DB Update Error ရှိသော စာရင်းများ:\n` +
-          failedItems.join("\n")
-        );
-      } else {
-        alert(`"${newName}" ကို Split Among နှင့် စာရင်း ${updatedCount} ခုတွင် ထည့်ပြီး ဝေစုများ ပြန်တွက်ပြီးပါပြီ။`);
-      }
-    });
 
     document.getElementById("toggleAllMembersBtn").addEventListener("click", () => {
       const boxes = Array.from(document.querySelectorAll('#splitMembersGrid input[type="checkbox"]'));
@@ -1176,7 +1084,7 @@
       const exp = expenses.find((item) => item.id === expenseId);
       if (!exp) return;
 
-      const currentList = normalizeSplitArray(exp.split_among);
+      const currentList = Array.isArray(exp.split_among) ? [...exp.split_among] : [...DEFAULT_MEMBERS];
       if (currentList.includes(newName)) {
         return alert("ဤအမည် ရှိပြီးသား ဖြစ်ပါသည်။");
       }
