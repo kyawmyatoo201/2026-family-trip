@@ -581,7 +581,7 @@
     <div class="card admin-only" id="globalAddMemberCard" style="display: none;">
       <h2>+ လူသစ်တစ်ခါတည်း ပေါင်းထည့်ရန် (Split Among + Category အားလုံးသို့)</h2>
       <div class="global-member-bar">
-        <input type="text" id="globalNewMemberInput" placeholder="လူသစ်အမည် ထည့်ပါ (ဥပမာ - Aung Aung)" />
+        <input type="text" id="globalNewMemberInput" placeholder="လူသစ်အမည် ထည့်ပါ (ဥပမာ - Kyaw Naing)" />
         <button type="button" class="btn btn-primary" id="globalAddMemberBtn" style="width:auto;">
           + အားလုံးထဲ ထည့်မည်
         </button>
@@ -715,11 +715,22 @@
         .replace(/"/g, "&quot;");
     }
 
+    function normalizeSplitArray(raw) {
+      if (Array.isArray(raw)) return [...raw];
+      if (typeof raw === "string") {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (_) {}
+      }
+      return [...DEFAULT_MEMBERS];
+    }
+
     function getAllKnownMembers() {
       const set = new Set([...DEFAULT_MEMBERS, ...extraMembers]);
       expenses.forEach((e) => {
         if (e.paid_by) set.add(e.paid_by);
-        (e.split_among || []).forEach((m) => set.add(m));
+        normalizeSplitArray(e.split_among).forEach((m) => set.add(m));
       });
       payments.forEach((p) => {
         if (p.member_name) set.add(p.member_name);
@@ -792,8 +803,13 @@
         .select("*")
         .order("created_at", { ascending: false });
 
-      if (!expErr && expData) {
-        expenses = expData;
+      if (expErr) {
+        console.error("Load expenses error:", expErr);
+      } else if (expData) {
+        expenses = expData.map((row) => ({
+          ...row,
+          split_among: normalizeSplitArray(row.split_among)
+        }));
       }
 
       const { data: payData, error: payErr } = await supabaseClient
@@ -833,11 +849,10 @@
         const itemsHtml = catExpenses.length
           ? catExpenses
               .map((exp) => {
-                const splitList = Array.isArray(exp.split_among) && exp.split_among.length
-                  ? exp.split_among
-                  : DEFAULT_MEMBERS;
+                const splitList = normalizeSplitArray(exp.split_among);
+                const memberCount = splitList.length || 1;
                 const totalAmount = Number(exp.amount) || 0;
-                const perPersonShare = totalAmount / splitList.length;
+                const perPersonShare = totalAmount / memberCount;
 
                 const expPayments = payments.filter((p) => p.expense_id === exp.id);
                 const totalPaidForExp = expPayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
@@ -959,7 +974,7 @@
                         </div>
                         <div class="expense-meta">
                           စိုက်: <strong>${escapeHtml(exp.paid_by)}</strong> ·
-                          Share (${splitList.length} ဦး): <strong>${formatMoney(perPersonShare)}</strong>/ဦး
+                          Share (${memberCount} ဦး): <strong>${formatMoney(perPersonShare)}</strong>/ဦး
                         </div>
                       </div>
                       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -1016,7 +1031,7 @@
       return data ? data.publicUrl : null;
     }
 
-    // Global Add Member (adds to Split Among checkboxes + all existing expenses across all 4 categories)
+    // Global Add Member: adds to Split Among checkboxes + updates every expense row in DB
     document.getElementById("globalAddMemberBtn").addEventListener("click", async () => {
       if (!currentUser) return alert("Admin Login ဝင်ရန် လိုအပ်ပါသည်။");
 
@@ -1032,17 +1047,24 @@
         localStorage.setItem("trip_extra_members", JSON.stringify(extraMembers));
       }
 
-      // Update all existing expenses across Transportation, Villa, Food & Drink, Sightseeing
+      let updatedCount = 0;
+      const failedItems = [];
+
       for (const exp of expenses) {
-        const currentList = Array.isArray(exp.split_among) ? [...exp.split_among] : [...DEFAULT_MEMBERS];
+        const currentList = normalizeSplitArray(exp.split_among);
         if (!currentList.includes(newName)) {
           currentList.push(newName);
-          const { error } = await supabaseClient
+          const { data: updatedRow, error } = await supabaseClient
             .from("trip_expenses")
             .update({ split_among: currentList })
-            .eq("id", exp.id);
-          if (error) {
-            alert(`"${exp.title}" ထဲသို့ ထည့်ရာတွင် Error ဖြစ်ပါသည်: ` + error.message);
+            .eq("id", exp.id)
+            .select()
+            .single();
+
+          if (error || !updatedRow) {
+            failedItems.push(`${exp.title} (${error ? error.message : "DB update မအောင်မြင်ပါ - RLS/Policy စစ်ပါ"})`);
+          } else {
+            updatedCount++;
           }
         }
       }
@@ -1050,6 +1072,15 @@
       input.value = "";
       btn.disabled = false;
       await loadAllData([newName]);
+
+      if (failedItems.length) {
+        alert(
+          `"${newName}" ကို အပေါ် Split Among မှာ ထည့်ပြီးပါပြီ။\nသို့သော် DB Update Error ရှိသော စာရင်းများ:\n` +
+          failedItems.join("\n")
+        );
+      } else {
+        alert(`"${newName}" ကို Split Among နှင့် စာရင်း ${updatedCount} ခုတွင် ထည့်ပြီး ဝေစုများ ပြန်တွက်ပြီးပါပြီ။`);
+      }
     });
 
     document.getElementById("toggleAllMembersBtn").addEventListener("click", () => {
@@ -1145,7 +1176,7 @@
       const exp = expenses.find((item) => item.id === expenseId);
       if (!exp) return;
 
-      const currentList = Array.isArray(exp.split_among) ? [...exp.split_among] : [...DEFAULT_MEMBERS];
+      const currentList = normalizeSplitArray(exp.split_among);
       if (currentList.includes(newName)) {
         return alert("ဤအမည် ရှိပြီးသား ဖြစ်ပါသည်။");
       }
