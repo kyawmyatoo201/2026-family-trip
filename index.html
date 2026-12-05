@@ -101,6 +101,56 @@
       color: var(--primary);
     }
 
+    .global-member-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .global-member-bar input {
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .extra-members-list {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .extra-member-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eef2ff;
+      color: #1e1b4b;
+      border: 1px solid #c7d2fe;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .extra-member-chip button {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: none;
+      border-radius: 999px;
+      width: 18px;
+      height: 18px;
+      line-height: 1;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -453,9 +503,6 @@
       font-style: italic;
     }
 
-    /* =======================================================================
-       Mobile Read-Only Mode Clean & Compact Styling
-       ======================================================================= */
     @media (max-width: 600px) {
       header {
         padding: 14px 16px;
@@ -568,6 +615,21 @@
       </div>
     </div>
 
+    <!-- Global Add/Manage Extra Member Card (Admin Mode Only) -->
+    <div class="card admin-only" id="globalAddMemberCard" style="display: none;">
+      <h2>+ လူသစ်တစ်ခါတည်း ပေါင်းထည့် / ဖျက်ရန် (Split Among + Category အားလုံးသို့)</h2>
+      <div class="global-member-bar">
+        <input type="text" id="globalNewMemberInput" placeholder="မြန်မာ / လူသစ်အမည် ထည့်ပါ (ဥပမာ - Mg Mg)" />
+        <button type="button" class="btn btn-primary" id="globalAddMemberBtn" style="width:auto;">
+          + အားလုံးထဲ ထည့်မည်
+        </button>
+        <button type="button" class="btn btn-danger" id="clearAllExtraMembersBtn" style="display:none;">
+          ထည့်ထားသော လူသစ်အားလုံး ဖျက်ရန်
+        </button>
+      </div>
+      <div class="extra-members-list" id="extraMembersChips"></div>
+    </div>
+
     <!-- Add Expense Form (Admin Mode Only) -->
     <div class="card admin-only" id="addExpenseCard" style="display: none;">
       <h2>+ ကုန်ကျစရိတ် / သတ်မှတ်ဈေး အသစ်ထည့်ရန်</h2>
@@ -678,6 +740,11 @@
     let currentUser = null;
     let expenses = [];
     let payments = [];
+    let extraMembers = JSON.parse(localStorage.getItem("trip_extra_members") || "[]");
+
+    function saveExtraMembers() {
+      localStorage.setItem("trip_extra_members", JSON.stringify(extraMembers));
+    }
 
     function formatMoney(num) {
       const n = Number(num) || 0;
@@ -694,11 +761,22 @@
         .replace(/"/g, "&quot;");
     }
 
+    function normalizeSplitArray(raw) {
+      if (Array.isArray(raw)) return [...raw];
+      if (typeof raw === "string") {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (_) {}
+      }
+      return [...DEFAULT_MEMBERS];
+    }
+
     function getAllKnownMembers() {
-      const set = new Set(DEFAULT_MEMBERS);
+      const set = new Set([...DEFAULT_MEMBERS, ...extraMembers]);
       expenses.forEach((e) => {
         if (e.paid_by) set.add(e.paid_by);
-        (e.split_among || []).forEach((m) => set.add(m));
+        normalizeSplitArray(e.split_among).forEach((m) => set.add(m));
       });
       payments.forEach((p) => {
         if (p.member_name) set.add(p.member_name);
@@ -706,7 +784,34 @@
       return Array.from(set);
     }
 
-    function renderMemberInputs() {
+    function renderExtraMembersUI() {
+      const chipsEl = document.getElementById("extraMembersChips");
+      const clearAllBtn = document.getElementById("clearAllExtraMembersBtn");
+
+      if (!extraMembers.length) {
+        chipsEl.innerHTML = `<span class="empty-msg">ထည့်ထားသော လူသစ် မရှိသေးပါ</span>`;
+        clearAllBtn.style.display = "none";
+        return;
+      }
+
+      clearAllBtn.style.display = "inline-flex";
+      chipsEl.innerHTML =
+        `<span style="font-size:0.82rem; color:var(--muted); font-weight:600;">ထည့်ထားသော လူသစ်များ:</span>` +
+        extraMembers
+          .map(
+            (name) => `
+              <span class="extra-member-chip">
+                <span>${escapeHtml(name)}</span>
+                <button type="button" title="ဖျက်ရန်" onclick="removeExtraMember('${escapeHtml(name.replace(/'/g, "\\'"))}')">×</button>
+              </span>
+            `
+          )
+          .join("");
+    }
+
+    function renderMemberInputs(forceCheckMembers = []) {
+      renderExtraMembersUI();
+
       const members = getAllKnownMembers();
       const paidBySelect = document.getElementById("paidByInput");
       const currentPaidBy = paidBySelect.value;
@@ -721,6 +826,7 @@
       const previouslyChecked = new Set(
         Array.from(grid.querySelectorAll('input[type="checkbox"]:checked')).map((el) => el.value)
       );
+      forceCheckMembers.forEach((m) => previouslyChecked.add(m));
       const usePrevious = grid.children.length > 0;
 
       grid.innerHTML = members
@@ -740,6 +846,7 @@
       const statusEl = document.getElementById("authStatus");
       const actionsEl = document.getElementById("headerActions");
       const addCard = document.getElementById("addExpenseCard");
+      const globalMemberCard = document.getElementById("globalAddMemberCard");
 
       if (currentUser) {
         document.body.classList.remove("readonly-mode");
@@ -749,6 +856,7 @@
           await supabaseClient.auth.signOut();
         });
         addCard.style.display = "block";
+        globalMemberCard.style.display = "block";
       } else {
         document.body.classList.add("readonly-mode");
         statusEl.textContent = "Read-Only Mode";
@@ -757,18 +865,24 @@
           document.getElementById("loginModal").classList.add("open");
         });
         addCard.style.display = "none";
+        globalMemberCard.style.display = "none";
       }
       renderCategories();
     }
 
-    async function loadAllData() {
+    async function loadAllData(forceCheckMembers = []) {
       const { data: expData, error: expErr } = await supabaseClient
         .from("trip_expenses")
         .select("*")
         .order("created_at", { ascending: false });
 
-      if (!expErr && expData) {
-        expenses = expData;
+      if (expErr) {
+        console.error("Load expenses error:", expErr);
+      } else if (expData) {
+        expenses = expData.map((row) => ({
+          ...row,
+          split_among: normalizeSplitArray(row.split_among)
+        }));
       }
 
       const { data: payData, error: payErr } = await supabaseClient
@@ -782,7 +896,7 @@
         payments = [];
       }
 
-      renderMemberInputs();
+      renderMemberInputs(forceCheckMembers);
       renderSummary();
       renderCategories();
     }
@@ -808,11 +922,10 @@
         const itemsHtml = catExpenses.length
           ? catExpenses
               .map((exp) => {
-                const splitList = Array.isArray(exp.split_among) && exp.split_among.length
-                  ? exp.split_among
-                  : DEFAULT_MEMBERS;
+                const splitList = normalizeSplitArray(exp.split_among);
+                const memberCount = splitList.length || 1;
                 const totalAmount = Number(exp.amount) || 0;
-                const perPersonShare = totalAmount / splitList.length;
+                const perPersonShare = totalAmount / memberCount;
 
                 const expPayments = payments.filter((p) => p.expense_id === exp.id);
                 const totalPaidForExp = expPayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
@@ -891,7 +1004,7 @@
                 const addMemberFormHtml = isAdmin
                   ? `
                     <div class="add-member-inline">
-                      <input type="text" id="newMemberInput-${exp.id}" placeholder="လူသစ်အမည် ထည့်ရန်" />
+                      <input type="text" id="newMemberInput-${exp.id}" placeholder="ဤစာရင်းတစ်ခုတည်းအတွက် လူထည့်ရန်" />
                       <button type="button" class="btn btn-secondary btn-sm" onclick="addMemberToExpense('${exp.id}')">+ လူထည့်မည်</button>
                     </div>
                   `
@@ -934,7 +1047,7 @@
                         </div>
                         <div class="expense-meta">
                           စိုက်: <strong>${escapeHtml(exp.paid_by)}</strong> ·
-                          Share (${splitList.length} ဦး): <strong>${formatMoney(perPersonShare)}</strong>/ဦး
+                          Share (${memberCount} ဦး): <strong>${formatMoney(perPersonShare)}</strong>/ဦး
                         </div>
                       </div>
                       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -990,6 +1103,105 @@
       const { data } = supabaseClient.storage.from("slips").getPublicUrl(fileName);
       return data ? data.publicUrl : null;
     }
+
+    // Remove a specific extra member from localStorage & all trip_expenses rows
+    window.removeExtraMember = async function (memberName) {
+      if (!currentUser) return alert("Admin Login ဝင်ရန် လိုအပ်ပါသည်။");
+      if (!confirm(`"${memberName}" ကို စာရင်းအားလုံးမှ ဖျက်မှာ သေချာပါသလား?`)) return;
+
+      extraMembers = extraMembers.filter((m) => m !== memberName);
+      saveExtraMembers();
+
+      for (const exp of expenses) {
+        const currentList = normalizeSplitArray(exp.split_among);
+        if (currentList.includes(memberName)) {
+          const updatedList = currentList.filter((m) => m !== memberName);
+          await supabaseClient
+            .from("trip_expenses")
+            .update({ split_among: updatedList.length ? updatedList : DEFAULT_MEMBERS })
+            .eq("id", exp.id);
+        }
+      }
+
+      await loadAllData();
+    };
+
+    // Clear all extra members at once
+    document.getElementById("clearAllExtraMembersBtn").addEventListener("click", async () => {
+      if (!currentUser) return alert("Admin Login ဝင်ရန် လိုအပ်ပါသည်။");
+      if (!extraMembers.length) return;
+      if (!confirm("ထည့်ထားသော လူသစ်အားလုံးကို ဖျက်မှာ သေချာပါသလား?")) return;
+
+      const toRemove = [...extraMembers];
+      extraMembers = [];
+      saveExtraMembers();
+
+      for (const exp of expenses) {
+        const currentList = normalizeSplitArray(exp.split_among);
+        const updatedList = currentList.filter((m) => !toRemove.includes(m));
+        if (updatedList.length !== currentList.length) {
+          await supabaseClient
+            .from("trip_expenses")
+            .update({ split_among: updatedList.length ? updatedList : DEFAULT_MEMBERS })
+            .eq("id", exp.id);
+        }
+      }
+
+      await loadAllData();
+    });
+
+    // Global Add Member: adds to Split Among checkboxes + updates every expense row across all 4 categories
+    document.getElementById("globalAddMemberBtn").addEventListener("click", async () => {
+      if (!currentUser) return alert("Admin Login ဝင်ရန် လိုအပ်ပါသည်။");
+
+      const input = document.getElementById("globalNewMemberInput");
+      const newName = (input.value || "").trim();
+      if (!newName) return alert("လူသစ်အမည် ထည့်ပါ။");
+
+      const btn = document.getElementById("globalAddMemberBtn");
+      btn.disabled = true;
+
+      if (!extraMembers.includes(newName)) {
+        extraMembers.push(newName);
+        saveExtraMembers();
+      }
+
+      let updatedCount = 0;
+      const failedItems = [];
+
+      for (const exp of expenses) {
+        const currentList = normalizeSplitArray(exp.split_among);
+        if (!currentList.includes(newName)) {
+          currentList.push(newName);
+          const { data: updatedRows, error } = await supabaseClient
+            .from("trip_expenses")
+            .update({ split_among: currentList })
+            .eq("id", exp.id)
+            .select();
+
+          if (error) {
+            failedItems.push(`${exp.title} (${error.message})`);
+          } else if (!updatedRows || updatedRows.length === 0) {
+            failedItems.push(`${exp.title} (DB Update မရပါ - trip_expenses UPDATE Policy စစ်ပါ)`);
+          } else {
+            updatedCount++;
+          }
+        }
+      }
+
+      input.value = "";
+      btn.disabled = false;
+      await loadAllData([newName]);
+
+      if (failedItems.length) {
+        alert(
+          `"${newName}" ကို Split Among မှာ ထည့်ပြီးပါပြီ။\nDB Update မအောင်မြင်သော စာရင်းများ:\n` +
+          failedItems.join("\n")
+        );
+      } else {
+        alert(`"${newName}" ကို Split Among နှင့် စာရင်း ${updatedCount} ခုတွင် ထည့်ပြီး ဝေစုများ ပြန်တွက်ပြီးပါပြီ။`);
+      }
+    });
 
     document.getElementById("toggleAllMembersBtn").addEventListener("click", () => {
       const boxes = Array.from(document.querySelectorAll('#splitMembersGrid input[type="checkbox"]'));
@@ -1084,7 +1296,7 @@
       const exp = expenses.find((item) => item.id === expenseId);
       if (!exp) return;
 
-      const currentList = Array.isArray(exp.split_among) ? [...exp.split_among] : [...DEFAULT_MEMBERS];
+      const currentList = normalizeSplitArray(exp.split_among);
       if (currentList.includes(newName)) {
         return alert("ဤအမည် ရှိပြီးသား ဖြစ်ပါသည်။");
       }
